@@ -1,0 +1,99 @@
+annotation_path <- file.path(getwd(), "Annotation")
+
+annotation_path <- file.path(getwd(), "Annotation")
+dir.create(annotation_path, showWarnings = FALSE)
+
+gtf <- rtracklayer::import(
+  "C:/Users/avive/Downloads/Homo_sapiens.GRCh38.116.gtf.gz"
+)
+
+gtf_genes <- gtf[gtf$type == "gene"]
+
+annotation_AD_313307 <- data.frame(
+  ensembl_gene_id = as.character(gtf_genes$gene_id),
+  gene_name = as.character(gtf_genes$gene_name),
+  stringsAsFactors = FALSE
+)
+
+annotation_AD_313307$ensembl_gene_id <- sub(
+  "\\.\\d+$",
+  "",
+  annotation_AD_313307$ensembl_gene_id
+)
+
+annotation_AD_313307 <- annotation_AD_313307[
+  !is.na(annotation_AD_313307$gene_name) &
+    annotation_AD_313307$gene_name != "",
+]
+
+saveRDS(
+  annotation_AD_313307,
+  file.path(annotation_path, "AD_GSE313307_annotation.rds")
+)
+
+# Alzheimer's disease - GSE313307
+annotation_AD_313307 <- readRDS(
+  file.path(annotation_path, "AD_GSE313307_annotation.rds")
+)
+
+# Alzheimer's disease - GSE131617
+gpl_AD_17 <- getGEO(
+  "GPL5175",
+  destdir = file.path(getwd())
+)
+
+annotation_AD_131617 <- Table(gpl_AD_17)
+
+
+extract_gene_symbol <- function(x) {
+
+  if (is.na(x) || x == "" || x == "---") {
+    return(NA_character_)
+  }
+
+  assignments <- strsplit(x, "///", fixed = TRUE)[[1]]
+
+  symbols <- vapply(assignments, function(a) {
+
+    parts <- strsplit(a, "//", fixed = TRUE)[[1]]
+
+    if (length(parts) < 2) {
+      return(NA_character_)
+    }
+
+    trimws(parts[1])
+
+  }, character(1))
+
+  symbols <- unique(
+    symbols[!is.na(symbols) & symbols != "" & symbols != "---"]
+  )
+
+  if (length(symbols) == 0) {
+    return(NA_character_)
+  }
+
+  paste(symbols, collapse = " / ")
+}
+
+annotation_AD_131617$Gene_Symbol <- vapply(
+  annotation_AD_131617$gene_assignment,
+  extract_gene_symbol,
+  character(1)
+)
+saveRDS(annotation_AD_131617,file.path(annotation_path, "AD_GSE131617_annotation.rds"))
+annotation_AD_131617 <- readRDS(file.path(annotation_path, "AD_GSE131617_annotation.rds"))
+
+# Bipolar disorder - GSE5388
+gpl96 <- getGEO("GPL96")
+annotation_BD <- Table(gpl96)
+
+saveRDS(annotation_BD, file.path(annotation_path, "BD_GSE5388_annotation.rds"))
+annotation_BD <- readRDS(file.path(annotation_path, "BD_GSE5388_annotation.rds"))
+
+# ALS - GSE112681
+gpl6947 <- getGEO("GPL6947")
+annotation_ALS  <- Table(gpl6947)
+saveRDS(annotation_ALS ,file.path(annotation_path, "ALS_GSE112681_annotation.rds"))
+annotation_ALS <- readRDS(file.path(annotation_path, "ALS_GSE112681_annotation.rds"))
+
